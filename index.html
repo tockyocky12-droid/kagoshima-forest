@@ -430,7 +430,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-11-26a</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-02a</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -2225,7 +2225,7 @@ document.getElementById('recp').addEventListener('click',e=>{if(e.target.id==='r
     const csv=fs.filter(f=>/\.csv$/i.test(f.name)),rec=fs.filter(f=>/\.(json|txt)$/i.test(f.name));
     const give=(id,list)=>{const inp=document.getElementById(id),dt=new DataTransfer();list.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('change'))};
     if(csv.length)give('dl-csv',csv);else if(rec.length)give('rec-file',[rec[0]]);else rpMsg('このファイルは取り込めません（記録ファイル .txt / .json、森林簿 .csv が使えます）')})}
-if(MULTI&&CFG.importFrom)document.getElementById('rec-file').closest('.rp-step').querySelector('p').append(`町ごとの版（${Object.values(CFG.importFrom).map(c=>(MUNI[c]||{}).name).filter(Boolean).join('・')}）の記録ファイルも、そのまま取り込めます。`);
+if(MULTI&&CFG.importFrom)document.getElementById('rec-file').closest('.rp-step').querySelector('p').append(`町ごとの版（${Object.values(CFG.importFrom).map(c=>(MUNI[c]||{}).name).filter(Boolean).join('・')}）${(CFG.importMulti||[]).length?'や、かごしま森林ナビ 大隅':''}の記録ファイルも、そのまま取り込めます。`);
 const canShareFiles=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}))}catch(e){return false}})();
 document.getElementById('rec-share').hidden=!canShareFiles;
 document.getElementById('rec-share').onclick=async()=>{rpMsg('ファイルを作っています…');const r=await recFile();if(!r.count){rpMsg('送る記録がまだありません');return}
@@ -2247,8 +2247,11 @@ document.getElementById('rec-save').onclick=async()=>{const r=await recFile();if
 document.getElementById('rec-file').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const o=JSON.parse(await f.text());
-    const fromTown=MULTI&&o&&(CFG.importFrom||{})[o.app];
-    if(!o||!(o.app===CFG.recApp||fromTown)||!o.items)throw new Error('このアプリの記録ファイルではないようです');
+    const fromTown=MULTI&&o&&(CFG.importFrom||{})[o.app],fromMulti=MULTI&&o&&(CFG.importMulti||[]).includes(o.app);
+    if(!o||!(o.app===CFG.recApp||fromTown||fromMulti)||!o.items)throw new Error('このアプリの記録ファイルではないようです');
+    // 市町村をまとめた別の版（大隅版など）の記録：この版の市町村の分と国有林・踏査ルートだけ取り込む
+    if(fromMulti)o.items=Object.fromEntries(Object.entries(o.items).filter(([k])=>{const i=k.indexOf(':'),ns=k.slice(0,i),rest=k.slice(i+1);
+      return !REC_NS.includes(ns)||rest.startsWith('kk|')||(rest.split('|')[0] in MUNI)}));
     if(fromTown)o.items=Object.fromEntries(Object.entries(o.items).map(([k,v])=>{const i=k.indexOf(':'),ns=k.slice(0,i),rest=k.slice(i+1);
       return [REC_NS.includes(ns)&&!rest.startsWith('kk|')?`${ns}:${fromTown}|${rest}`:k,v]}));
     let add=0,upd=0;const cur=collectRecords();
