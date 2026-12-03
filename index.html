@@ -135,6 +135,13 @@ textarea{width:100%;min-height:72px;max-height:28vh;font:inherit;padding:8px;bor
 .rp-sum{font-family:var(--f-data);font-size:13px;color:var(--muted);margin:6px 0 4px}
 .rp-step{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
 .rp-step h3{font-size:15px;margin:0 0 4px}
+.svy-it{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.svy-it b{flex:1 1 140px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.svy-it small{color:var(--muted)}
+.svy-it button{font:inherit;font-size:12.5px;padding:3px 9px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.svy-it button.del{color:#b91c1c;border-color:#fca5a5}
+.svy-pop{font-size:13px;line-height:1.6;min-width:200px}.svy-pop b{font-size:14px}.svy-pop table{border-collapse:collapse;margin-top:4px}.svy-pop td{padding:1px 6px 1px 0}
+.svy-no{background:none!important;border:0!important}.svy-no span{display:block;transform:translate(-50%,-140%);font:700 11px/1 sans-serif;color:#9a3412;white-space:nowrap;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff}
+.ph .svy-no span{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
 .rp-card.drop{outline:3px dashed var(--accent);outline-offset:-6px}
 .rp-step p{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.6}
 .rp-btns{display:flex;gap:8px;flex-wrap:wrap}
@@ -401,9 +408,16 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <div class="dl-row"><span class="dl-st" id="dl-store"></span></div>
       <div class="dl-row" id="dl-kp"><button id="kp-manage" class="pbtn" type="button">森林計画図（zip・PDF）を追加・管理</button><span class="dl-st" id="dl-kp-st"></span></div>
     </div>
+    <div class="rp-step" id="svy-step">
+      <h3>測量データを重ねる</h3>
+      <p>コンパス測量・GNSS測量のデータ（緯度・経度の列があるCSV、GPX、KML）を地図に重ねます。外周を押すと、面積・周囲長と、重なる地番が分かります。<b>データはこの端末の中だけに保存し、外には送りません。</b></p>
+      <div class="rp-btns"><span class="fwrap pwrap"><span class="pbtn">測量データを選ぶ</span><input id="svy-file" class="fover" type="file" multiple accept=".csv,.txt,.gpx,.kml,text/csv,text/plain,application/gpx+xml,application/vnd.google-earth.kml+xml" aria-label="測量データを選ぶ"></span></div>
+      <div id="svy-list"></div>
+    </div>
     <div class="rp-step">
       <h3>この端末の記録を送る</h3>
       <p>メモ表示・メモ内部記録・地積・伐採届・施業履歴・踏査ルート（写真も含む）をファイルに書き出します。メールやLINEなどで、もう一方の端末に送ってください。メールの添付は25MBまでなので、写真が多いときは「小さくして入れる」にします。<br><b>おすすめ：</b>「共有して送る」で<b>ドライブ</b>を選ぶと、Googleドライブに保存できます（メールの添付制限を受けません）。</p>
+      <label class="rp-ph" id="rec-svy-l"><input type="checkbox" id="rec-svy"> 測量データも入れる（<span id="rec-svy-n">0</span>件）</label>
       <label class="rp-ph">踏査の写真：<select id="rec-ph"><option value="small">小さくして入れる（おすすめ）</option><option value="full">元の大きさで入れる</option><option value="none">入れない</option></select></label>
       <div class="rp-btns"><button id="rec-share" class="pbtn" type="button" hidden>共有して送る</button><button id="rec-save" class="pbtn" type="button">ファイルに保存</button></div>
     </div>
@@ -430,7 +444,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-02a</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-03a</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -1142,6 +1156,86 @@ function planBox(p,r){
   d.append(l2);
   const sm=document.createElement('small');sm.textContent='目安です。林齢は森林簿の作成時点。保安林・砂防指定地などの制限、伐採率（択伐30%・間伐35%以下）、更新の計画は別に確認してください。';d.append(sm);
   return d}
+// ---- 測量データを重ねる（CSV・GPX・KML）。この端末の中（LS の svy:）だけに保存し、外へは送らない ----
+const svyAll=()=>{const a=[];try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(k&&k.startsWith('svy:'))try{a.push(JSON.parse(LS.getItem(k)))}catch(_){}}}catch(_){}return a.sort((x,y)=>(y.at||'').localeCompare(x.at||''))};
+const svyPane=map.createPane('svy');svyPane.style.zIndex=460;const svyRend=L.svg({pane:'svy'});
+const svyLayer=L.layerGroup().addTo(map),svyNoLayer=L.layerGroup().addTo(map);
+function svyCalc(pts,closed){ // 面積（m²）・周囲長（m）：その場所の緯度で平面に直して計算
+  const lat0=pts[0][0],kx=111320*Math.cos(lat0*Math.PI/180),ky=110950,P=pts.map(([la,lo])=>[lo*kx,la*ky]);
+  let a=0,len=0;for(let i=0;i<P.length;i++){const [x1,y1]=P[i],[x2,y2]=P[(i+1)%P.length];if(i<P.length-1||closed)len+=Math.hypot(x2-x1,y2-y1);a+=x1*y2-x2*y1}
+  return {area:closed?Math.abs(a)/2:0,len}}
+function svyParse(name,text){
+  let pts=[],nos=[],err=null;const t=text.replace(/^\uFEFF/,'');
+  if(/<gpx[\s>]/i.test(t)||/<kml[\s>]/i.test(t)){
+    const d=new DOMParser().parseFromString(t,'application/xml');
+    if(/<gpx/i.test(t))d.querySelectorAll('trkpt,rtept,wpt').forEach(e=>pts.push([+e.getAttribute('lat'),+e.getAttribute('lon')]));
+    else{const c=[...d.getElementsByTagName('coordinates')].sort((a,b)=>b.textContent.length-a.textContent.length)[0];
+      if(c)c.textContent.trim().split(/\s+/).forEach(s=>{const [lo,la]=s.split(',').map(Number);pts.push([la,lo])})}
+  }else{
+    const rows=t.split(/\r?\n/).filter(x=>x.trim()).map(x=>x.split(',').map(v=>v.trim().replace(/^"|"$/g,'')));
+    const h=rows[0].map(v=>v.toUpperCase());const fi=re=>h.findIndex(v=>re.test(v));
+    const iLa=fi(/^(LAT|LATITUDE|緯度)$/),iLo=fi(/^(LON|LNG|LONG|LONGITUDE|経度)$/),iNo=fi(/^(NO|NO\.|測点|点名|POINT)$/),iEr=fi(/^ERRORL$/);
+    if(iLa<0||iLo<0)throw new Error('緯度（LAT）と経度（LON）の列が見つかりません');
+    rows.slice(1).forEach(r=>{const la=+r[iLa],lo=+r[iLo];if(isFinite(la)&&isFinite(lo)&&la&&lo){pts.push([la,lo]);nos.push(iNo>=0?r[iNo]:String(nos.length))}
+      if(iEr>=0&&+r[iEr]>0)err=+r[iEr]});
+  }
+  pts=pts.filter(q=>isFinite(q[0])&&isFinite(q[1])&&Math.abs(q[0])<=90&&Math.abs(q[1])<=180&&(q[0]||q[1]));
+  if(pts.length<2)throw new Error('座標が2点以上ありません');
+  const gap=map.distance(pts[0],pts[pts.length-1]),closed=pts.length>=4&&gap<Math.max(5,(err||0)*2);
+  if(closed&&gap<0.01){pts.pop();nos.pop()} // 最後の点が最初の点と同じなら1つにまとめる
+  const c=svyCalc(pts,closed);
+  return {id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:name.replace(/\.[^.]+$/,''),at:new Date().toISOString(),pts:pts.map(q=>[+q[0].toFixed(8),+q[1].toFixed(8)]),nos:nos.length?nos:null,closed,area:c.area,len:c.len,err:err!=null?err:(closed?null:null)}}
+function svyOverlap(v){ // 重なる地番：外周の内側を細かい点で調べ、読み込み済みの地番に当てる
+  if(!v.closed)return null;const b=L.latLngBounds(v.pts),N=70,res=new Map();let tot=0,none=0;
+  const pip=(x,y,poly)=>{let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+  const sp=v.pts.map(q=>[q[1],q[0]]);
+  const cands=index.filter(l=>{const p=l.feature&&l.feature.properties;if(!p||p.__kk)return false;try{return b.intersects(l.getBounds())}catch(_){return false}})
+    .map(l=>{const g=l.feature.geometry,rs=g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[];return {l,rs}});
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=b.getWest()+(b.getEast()-b.getWest())*(i+.5)/N,y=b.getSouth()+(b.getNorth()-b.getSouth())*(j+.5)/N;
+    if(!pip(x,y,sp))continue;tot++;const hit=cands.find(c=>c.rs.some(p=>pip(x,y,p[0])&&!p.slice(1).some(h=>pip(x,y,h))));
+    if(hit)res.set(hit.l,(res.get(hit.l)||0)+1);else none++}
+  if(!tot)return null;const cell=v.area/tot;
+  return {list:[...res.entries()].sort((a,b)=>b[1]-a[1]).map(([l,n])=>({l,ha:n*cell/10000})),none:none*cell/10000,loaded:cands.length>0}}
+const fmtM2=a=>`${(a/10000).toFixed(4)} ha（${Math.round(a).toLocaleString()} m²）`;
+function svyPopup(v,ll){
+  const d=document.createElement('div');d.className='svy-pop';const b=document.createElement('b');b.textContent=v.name;d.append(b);
+  const add=(k,val)=>{const r=document.createElement('div');r.textContent=`${k}：${val}`;d.append(r)};
+  add('測点',`${v.pts.length}点（${v.closed?'閉じた外周':'閉じていない線'}）`);
+  if(v.closed)add('面積',fmtM2(v.area));add(v.closed?'周囲長':'長さ',`${v.len.toFixed(1)} m`);if(v.err!=null)add('閉合誤差',`${(+v.err).toFixed(2)} m`);
+  const o=svyOverlap(v);
+  if(o){const h=document.createElement('div');h.style.marginTop='4px';h.textContent=o.loaded?'重なる地番（目安）：':'重なる地番：この辺りの地番データを読み込むと分かります（地図を拡大してください）';d.append(h);
+    if(o.loaded){const tb=document.createElement('table');o.list.filter(x=>x.ha>=0.001).slice(0,12).forEach(x=>{const p=x.l.feature.properties,tr=document.createElement('tr');
+        const a=document.createElement('td');a.textContent=`${oazaOf(p)} ${chibanOf(p)}`;const c=document.createElement('td');c.textContent=`${x.ha.toFixed(3)} ha`;tr.append(a,c);tr.style.cursor='pointer';tr.onclick=()=>{map.closePopup();goTo(x.l)};tb.append(tr)});
+      if(o.none>=0.001){const tr=document.createElement('tr');tr.innerHTML='<td>（地番データなし）</td><td></td>';tr.lastChild.textContent=`${o.none.toFixed(3)} ha`;tb.append(tr)}d.append(tb)}}
+  const n=document.createElement('small');n.style.color='var(--muted)';n.textContent='面積は座標から計算した値です。地番との重なりは公図をもとにした目安です。';d.append(document.createElement('br'),n);
+  L.popup({maxWidth:300}).setLatLng(ll).setContent(d).openOn(map)}
+function svyDraw(){
+  svyLayer.clearLayers();svyNoLayer.clearLayers();const z=map.getZoom(),all=svyAll();
+  all.forEach(v=>{if(v.hide)return;
+    const st={renderer:svyRend,color:'#ea580c',weight:3,opacity:.95,fillColor:'#fb923c',fillOpacity:.12};
+    const g=(v.closed?L.polygon(v.pts,st):L.polyline(v.pts,st)).addTo(svyLayer);g.on('click',e=>{L.DomEvent.stopPropagation(e);svyPopup(v,e.latlng)});
+    if(z>=17)v.pts.forEach((q,i)=>{L.circleMarker(q,{renderer:svyRend,radius:3,color:'#9a3412',weight:1,fillColor:'#fff',fillOpacity:1,interactive:false}).addTo(svyLayer);
+      if(z>=18&&v.nos){const m=L.marker(q,{icon:L.divIcon({className:'svy-no',html:'<span></span>',iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(svyNoLayer);m.getElement().firstChild.textContent=v.nos[i]}})});
+  svyList()}
+map.on('zoomend',()=>{if(svyAll().length)svyDraw()});
+function svyList(){
+  const box=document.getElementById('svy-list');if(!box)return;box.replaceChildren();const all=svyAll();
+  document.getElementById('rec-svy-n').textContent=all.length;document.getElementById('rec-svy-l').hidden=!all.length;
+  all.forEach(v=>{const r=document.createElement('div');r.className='svy-it';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!v.hide;cb.title='地図に表示';cb.onchange=()=>{v.hide=!cb.checked;LS.setItem('svy:'+v.id,JSON.stringify(v));svyDraw()};
+    const b=document.createElement('b');b.textContent=v.name;const sm=document.createElement('small');sm.textContent=v.closed?`${(v.area/10000).toFixed(3)} ha・${v.pts.length}点`:`${v.len.toFixed(0)} m・${v.pts.length}点`;
+    const go=document.createElement('button');go.type='button';go.textContent='地図へ';go.onclick=()=>{document.getElementById('recp').hidden=true;if(v.hide){v.hide=false;LS.setItem('svy:'+v.id,JSON.stringify(v));svyDraw()}map.fitBounds(L.latLngBounds(v.pts).pad(0.3))};
+    const del=document.createElement('button');del.type='button';del.className='del';del.textContent='削除';
+    del.onclick=()=>{if(del.dataset.ok){LS.removeItem('svy:'+v.id);svyDraw();rpMsg(`「${v.name}」を削除しました`)}else{del.dataset.ok='1';del.textContent='本当に削除する'}};
+    r.append(cb,b,sm,go,del);box.append(r)})}
+document.getElementById('svy-file').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';let last=null;const ng=[];
+  for(const f of fs){try{let t=await f.text();if(/\.csv$/i.test(f.name)&&/\uFFFD/.test(t)){try{t=new TextDecoder('shift_jis').decode(await f.arrayBuffer())}catch(_){}}
+      const v=svyParse(f.name,t);LS.setItem('svy:'+v.id,JSON.stringify(v));last=v}catch(err){ng.push(`${f.name}：${err.message}`)}}
+  svyDraw();
+  if(last){document.getElementById('recp').hidden=true;map.fitBounds(L.latLngBounds(last.pts).pad(0.3));
+    toastLong(`「${last.name}」を重ねました（${last.closed?(last.area/10000).toFixed(3)+' ha':last.len.toFixed(0)+' m'}）。だいだい色の外周を押すと、面積と重なる地番が出ます。${ng.length?'　読めなかったファイル：'+ng.join('、'):''}`)}
+  else if(ng.length)rpMsg('読み込めませんでした：'+ng.join('、'))});
+svyDraw();
 // ---- 通知書の下書き（きんこう版だけ：CFG.noticeDraft）。伐採届の入力・森林簿・森林整備計画から文案を作る ----
 const wareki=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m)return '令和　年　月　日';const y=+m[1];
   return `${y>=2019?'令和'+(y===2019?'元':y-2018):'平成'+(y-1988)}年${+m[2]}月${+m[3]}日`};
@@ -1251,6 +1345,7 @@ function open3d(){const l=selected;if(!l||!CFG.view3d)return;
   // 国有林の小班も重ねる（国有林を表示しているとき、または国有林の小班を選んだとき）
   if(kkLayer&&(map.hasLayer(kkLayer)||isKK(l)))kkLayer.eachLayer(x=>{const p=x.feature&&x.feature.properties;if(!p)return;try{if(!area.intersects(x.getBounds()))return}catch(_){return}
     const a=String(p.n||'').split('_');items.push({r:rings(x.feature.geometry),n:a.length===3?`${a[0]}${a[2]?'-'+a[2]:''}`:String(p.n||''),s:x===l,k:true})});
+  svyAll().forEach(v=>{if(v.hide)return;const bb=L.latLngBounds(v.pts);if(area.intersects(bb))items.push({r:[v.pts.map(q=>[q[1],q[0]])],n:'',v:true,c:v.closed})}); // 測量の外周（だいだい色の線）
   v3dData={type:'v3d',center:[c.lat,c.lng],span:map.distance(b.getSouthWest(),b.getNorthEast()),items,
     title:[document.getElementById('s-chiban').textContent,document.getElementById('s-oaza').textContent].filter(Boolean).join('　')};
   document.getElementById('v3d').hidden=false;document.getElementById('v3d-f').src='./3d.html';
@@ -2063,7 +2158,8 @@ else idb.get('kp:meta').then(m=>{kpSheets=Array.isArray(m)?m:[];kpApply();
 const REC_NS=['memo','mlabel','chiseki','bassai','rireki'];
 function collectRecords(){const items={};try{for(let i=0;i<LS.length;i++){const k=LS.key(i);if(REC_NS.some(n=>k.startsWith(n+':')))items[k]=LS.getItem(k)}}catch(e){}return items}
 // 踏査ルートも記録として数える（写真はファイルに書き出すときに付ける）
-const recItems=()=>{const it=collectRecords();routes.forEach(r=>it['route:'+r.id]=JSON.stringify(r));return it};
+const recItems=()=>{const it=collectRecords();routes.forEach(r=>it['route:'+r.id]=JSON.stringify(r));
+  if(document.getElementById('rec-svy').checked)svyAll().forEach(v=>it['svy:'+v.id]=JSON.stringify(v));return it};
 function recSummary(items){const c={memo:0,mlabel:0,chiseki:0,bassai:0,rireki:0,route:0};Object.entries(items).forEach(([k,v])=>{const n=k.split(':')[0];if(n==='rireki'){try{c.rireki+=JSON.parse(v).length}catch(e){}}else if(n in c)c[n]++});return `メモ表示 ${c.mlabel}件・メモ内部記録 ${c.memo}件・地積 ${c.chiseki}件・伐採届 ${c.bassai}件・施業履歴 ${c.rireki}件・踏査ルート ${c.route}件`}
 // 送るときの写真：small＝長い辺1024pxに縮める（1枚 約0.1〜0.2MB）／full＝そのまま／none＝入れない
 async function shrinkBlob(b,MAX,q){const bmp=await createImageBitmap(b);const k=Math.min(1,MAX/Math.max(bmp.width,bmp.height));
@@ -2222,9 +2318,11 @@ document.getElementById('recp').addEventListener('click',e=>{if(e.target.id==='r
   card.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files')){e.preventDefault();card.classList.add('drop')}});
   card.addEventListener('dragleave',e=>{if(e.target===card)card.classList.remove('drop')});
   card.addEventListener('drop',e=>{e.preventDefault();card.classList.remove('drop');const fs=[...e.dataTransfer.files];if(!fs.length)return;
-    const csv=fs.filter(f=>/\.csv$/i.test(f.name)),rec=fs.filter(f=>/\.(json|txt)$/i.test(f.name));
     const give=(id,list)=>{const inp=document.getElementById(id),dt=new DataTransfer();list.forEach(f=>dt.items.add(f));inp.files=dt.files;inp.dispatchEvent(new Event('change'))};
-    if(csv.length)give('dl-csv',csv);else if(rec.length)give('rec-file',[rec[0]]);else rpMsg('このファイルは取り込めません（記録ファイル .txt / .json、森林簿 .csv が使えます）')})}
+    (async()=>{const svy=[],csv=[];for(const f of fs){if(/\.(gpx|kml)$/i.test(f.name)){svy.push(f);continue}
+        if(/\.csv$/i.test(f.name)){const head=(await f.slice(0,400).text()).split(/\r?\n/)[0].toUpperCase();(/(^|,)"?(LAT|LATITUDE|緯度)"?(,|$)/.test(head)?svy:csv).push(f)}} // 緯度の列があれば測量データ
+      const rec=fs.filter(f=>/\.(json|txt)$/i.test(f.name));
+      if(svy.length)give('svy-file',svy);if(csv.length)give('dl-csv',csv);if(!svy.length&&!csv.length){if(rec.length)give('rec-file',[rec[0]]);else rpMsg('このファイルは取り込めません（記録ファイル .txt / .json、森林簿 .csv、測量データ .csv / .gpx / .kml が使えます）')}})()})}
 if(MULTI&&CFG.importFrom)document.getElementById('rec-file').closest('.rp-step').querySelector('p').append(`町ごとの版（${Object.values(CFG.importFrom).map(c=>(MUNI[c]||{}).name).filter(Boolean).join('・')}）${(CFG.importMulti||[]).length?'や、かごしま森林ナビ 大隅':''}の記録ファイルも、そのまま取り込めます。`);
 const canShareFiles=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}))}catch(e){return false}})();
 document.getElementById('rec-share').hidden=!canShareFiles;
@@ -2264,6 +2362,7 @@ document.getElementById('rec-file').addEventListener('change',async e=>{
         try{await routeStore(r)}catch(_){throw new Error('この端末に保存できませんでした（空き容量を確認してください）')}
         if(mine){r.hide=mine.hide;routes[routes.indexOf(mine)]=r;rUpd++}else{routes.push(r);rAdd++}
         showRoute(r,!r.hide);continue}
+      if(k.startsWith('svy:')&&typeof v==='string'){if(cur[k]!==v&&LS.getItem(k)!==v){if(LS.getItem(k)!=null)upd++;else add++;try{LS.setItem(k,v)}catch(_){}}continue} // 測量データ
       if(!REC_NS.some(n=>k.startsWith(n+':'))||typeof v!=='string')continue;
       if(k.startsWith('rireki:')){ // 施業履歴は1件ずつ合わせる（同じ記録は新しい内容に、無い記録は追加）
         let inc=[],mine=[];try{inc=JSON.parse(v)}catch(_){continue}try{mine=JSON.parse(cur[k]||'[]')}catch(_){}
@@ -2273,7 +2372,7 @@ document.getElementById('rec-file').addEventListener('change',async e=>{
         continue}
       if(cur[k]===v)continue; if(k in cur)upd++;else add++; try{LS.setItem(k,v)}catch(_){throw new Error('この端末に保存できませんでした（空き容量を確認してください）')}}
     routes.sort((a,b)=>b.start.localeCompare(a.start));add+=rAdd;upd+=rUpd;
-    migrateLabels();
+    migrateLabels();svyDraw();
     if(parcels){parcels.eachLayer(l=>{applyLabel(l)});parcels.setStyle(styleFor)}
     if(selected)openSheet(selected);
     document.getElementById('rp-sum').textContent='この端末の記録：'+recSummary(recItems());
