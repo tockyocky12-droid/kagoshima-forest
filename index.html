@@ -68,6 +68,9 @@ header h1{font-size:16px;margin:0;font-weight:700;flex:1;min-width:0;white-space
 #sheet .top{display:flex;align-items:flex-start;gap:10px}
 #sheet .oaza{font-size:13px;color:var(--muted);margin-top:2px}
 #sheet .close{border:0;background:transparent;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;padding:0 4px}
+#sheet #s-send{margin-right:2px}
+.pinpop b{display:block;font-size:14px;margin-bottom:2px}.pinpop .pin-c{font-size:12px;color:#666;margin-bottom:8px}.pinpop .pin-bs{display:flex;flex-wrap:wrap;gap:6px}.pinpop .pbtn{font-size:13px;padding:6px 10px;text-decoration:none}.pinpop a.pbtn{color:var(--accent-fg)}
+.pinmk span{display:block;width:24px;height:24px;margin:2px;background:#e11d48;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #sheet .s3d{border:1.5px solid var(--accent,#2c8a50);background:transparent;color:var(--accent,#2c8a50);font:inherit;font-weight:700;font-size:13px;border-radius:999px;padding:3px 10px;cursor:pointer;margin-right:4px}
 #v3d{position:fixed;inset:0;z-index:3000;background:#cfe3ef}#v3d iframe{border:0;width:100%;height:100%;display:block}
 #v3d-x{position:absolute;right:calc(10px + env(safe-area-inset-right,0px));top:calc(8px + env(safe-area-inset-top,0px));width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#234;font-size:22px;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}
@@ -408,6 +411,11 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <div class="dl-row"><span class="dl-st" id="dl-store"></span></div>
       <div class="dl-row" id="dl-kp"><button id="kp-manage" class="pbtn" type="button">森林計画図（zip・PDF）を追加・管理</button><span class="dl-st" id="dl-kp-st"></span></div>
     </div>
+    <div class="rp-step" id="pin-step">
+      <h3>場所を送る（現場での共有）</h3>
+      <p>場所をリンクにして、LINEやメールで送ります。受け取った人がリンクを押すと、森林ナビがその場所に<b>赤い印</b>付きで開きます。送るのは位置（緯度・経度）と地番の名前だけです。<br>地番の画面の「送る」、または地図を<b>長押し</b>しても送れます。</p>
+      <div class="rp-btns"><button id="pin-c" class="pbtn" type="button">画面の真ん中を送る</button><button id="pin-me" class="pbtn ghost2" type="button">現在地を送る</button></div>
+    </div>
     <div class="rp-step" id="svy-step">
       <h3>測量データを重ねる</h3>
       <p>コンパス測量・GNSS測量のデータ（緯度・経度の列があるCSV、GPX、KML）を地図に重ねます。外周を押すと、面積・周囲長と、重なる地番が分かります。<b>データはこの端末の中だけに保存し、外には送りません。</b></p>
@@ -444,7 +452,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-03a</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-03b</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -545,6 +553,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <span class="h2" id="s-chiban"></span>
       <span class="oaza" id="s-oaza"></span>
     </button>
+    <button class="s3d" id="s-send" type="button" aria-label="この地番の場所を送る">送る</button>
     <button class="s3d" id="s-3d" type="button" hidden aria-label="この地番を3Dで見る">3D</button>
     <button class="close" id="s-min" type="button" aria-label="小さくする">▾</button>
     <button class="close" id="s-close" type="button" aria-label="閉じる">×</button>
@@ -655,7 +664,12 @@ const LS={_k:null,
     if(CFG.ns?k.startsWith(CFG.ns):!/^[a-z0-9]+\//.test(k))this._k.push(CFG.ns?k.slice(CFG.ns.length):k)}}return this._k.length},
   key(i){if(!this._k)void this.length;return this._k[i]??null}};
 // 前回見ていた場所と拡大率から始める（初めて開いたときは町全体）
-const savedView=(()=>{try{const v=JSON.parse(LS.getItem('ui:view')||'null');return v&&isFinite(v.lat)&&isFinite(v.lng)&&isFinite(v.z)?v:null}catch(e){return null}})();
+// 送られてきた場所（#p=緯度,経度,拡大率&t=名前）。開いたらその場所から始める
+const sharedPin=(()=>{try{const h=new URLSearchParams(location.hash.slice(1)),p=(h.get('p')||'').split(',').map(Number);
+  if(p.length<2||!p.slice(0,2).every(isFinite)||Math.abs(p[0])>90||Math.abs(p[1])>180)return null;
+  return {lat:p[0],lng:p[1],z:Math.min(19,Math.max(10,p[2]||17)),t:(h.get('t')||'').slice(0,80)}}catch(e){return null}})();
+if(sharedPin)history.replaceState(null,'',location.pathname+location.search);
+const savedView=sharedPin||(()=>{try{const v=JSON.parse(LS.getItem('ui:view')||'null');return v&&isFinite(v.lat)&&isFinite(v.lng)&&isFinite(v.z)?v:null}catch(e){return null}})();
 const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView(savedView?[savedView.lat,savedView.lng]:CFG.center,savedView?savedView.z:13);
 let svT;map.on('moveend',()=>{clearTimeout(svT);svT=setTimeout(()=>{try{const c=map.getCenter();LS.setItem('ui:view',JSON.stringify({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),z:map.getZoom()}))}catch(e){}},500)});
 {const a=map.attributionControl.getContainer();a.classList.add('fold');a.title='押すと出典をすべて表示';a.addEventListener('click',e=>{if(e.target.tagName!=='A')a.classList.toggle('fold')})}
@@ -943,7 +957,7 @@ idb.get('forest').then(o=>{
 function toastLong(t){toastEl.textContent=t;toastEl.hidden=false;clearTimeout(tt);tt=setTimeout(()=>toastEl.hidden=true,12000)}
 // 森林簿のダウンロード案内：森林簿がまだ無い端末で、最初の一度だけ出す（config.js に csvUrl がある版だけ）
 function csvGuide(){
-  if(!CFG.csvUrl)return;try{if(LS.getItem('ui:csvguide'))return;LS.setItem('ui:csvguide','1')}catch(e){return}
+  if(!CFG.csvUrl||sharedPin)return;try{if(LS.getItem('ui:csvguide'))return;LS.setItem('ui:csvguide','1')}catch(e){return}
   const g=document.getElementById('csvg');document.getElementById('cg-go').href=CFG.csvUrl;g.hidden=false;
   const close=()=>{g.hidden=true};
   document.getElementById('cg-close').onclick=close;document.getElementById('cg-later').onclick=close;
@@ -1681,6 +1695,49 @@ btn.onclick=()=>{
   },err=>{toast(err.code===1?'位置情報の利用が許可されていません。ブラウザの設定で許可してください':'現在地を取得できませんでした');
     btn.classList.remove('on');watchId=null},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
 };
+
+// ---- 場所を送る（リンクにして共有。サーバーは使わない） ----
+const pinURL=(lat,lng,z,t)=>location.origin+location.pathname+'#p='+lat.toFixed(6)+','+lng.toFixed(6)+','+z+(t?'&t='+encodeURIComponent(t):'');
+async function sendPlace(lat,lng,z,t){
+  const url=pinURL(lat,lng,z,t),text=`${CFG.title||'森林ナビ'}：${t||'この場所'}`;
+  if(navigator.share){try{await navigator.share({title:CFG.title||'森林ナビ',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  const all=text+'\n'+url;
+  try{await navigator.clipboard.writeText(all);toast('リンクをコピーしました。LINEやメールに貼り付けてください');return}catch(_){}
+  const ta=document.createElement('textarea');ta.value=all;document.body.append(ta);ta.select();
+  try{document.execCommand('copy');toast('リンクをコピーしました。LINEやメールに貼り付けてください')}catch(_){toast(url)}ta.remove();
+}
+// 地番の中の1点（くぼんだ形でも外に出ないように）
+function insidePt(l){const g=l.feature.geometry,b=l.getBounds(),c=b.getCenter();if(inGeom(g,c.lng,c.lat))return c;
+  let best=null,bd=1e9;for(let i=1;i<16;i++)for(let j=1;j<16;j++){const la=b.getSouth()+(b.getNorth()-b.getSouth())*i/16,lo=b.getWest()+(b.getEast()-b.getWest())*j/16;
+    if(inGeom(g,lo,la)){const d=(la-c.lat)**2+(lo-c.lng)**2;if(d<bd){bd=d;best=L.latLng(la,lo)}}}return best||c}
+document.getElementById('s-send').onclick=()=>{if(!selected)return;const ll=insidePt(selected);
+  const t=[document.getElementById('s-oaza').textContent,document.getElementById('s-chiban').textContent].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+  sendPlace(ll.lat,ll.lng,18,t)};
+const meSend=()=>{if(!me){toast('先に右下の現在地ボタンで現在地を出してください');return}const ll=me.getLatLng();sendPlace(ll.lat,ll.lng,17,'現在地（'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'）')};
+document.getElementById('pin-c').onclick=()=>{const c=map.getCenter();document.getElementById('recp').hidden=true;sendPlace(c.lat,c.lng,map.getZoom(),'')};
+document.getElementById('pin-me').onclick=()=>{document.getElementById('recp').hidden=true;meSend()};
+const ddeg=ll=>`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+function pinBtn(txt,fn,cls){const b=document.createElement('button');b.type='button';b.className='pbtn'+(cls?' '+cls:'');b.textContent=txt;b.onclick=fn;return b}
+// 長押し（パソコンは右クリック）で、その場所を送る
+map.on('contextmenu',e=>{const ll=e.latlng,el=document.createElement('div');el.className='pinpop';
+  const h=document.createElement('b');h.textContent='この場所';const c=document.createElement('div');c.className='pin-c';c.textContent=ddeg(ll);
+  const bs=document.createElement('div');bs.className='pin-bs';
+  bs.append(pinBtn('この場所を送る',()=>{map.closePopup();sendPlace(ll.lat,ll.lng,Math.max(map.getZoom(),16),'')}));
+  if(me)bs.append(pinBtn('現在地を送る',()=>{map.closePopup();meSend()},'ghost2'));
+  el.append(h,c,bs);L.popup({maxWidth:260}).setLatLng(ll).setContent(el).openOn(map)});
+// 送られてきた場所の赤い印（消すまでこの端末に残す）
+let pinMk=null;
+function showPin(v,open){pinMk&&pinMk.remove();pinMk=null;if(!v)return;
+  const el=document.createElement('div');el.className='pinpop';const h=document.createElement('b');h.textContent=v.t||'送られてきた場所';
+  const c=document.createElement('div');c.className='pin-c';c.textContent=ddeg(v);
+  const bs=document.createElement('div');bs.className='pin-bs';
+  const a=document.createElement('a');a.className='pbtn';a.target='_blank';a.rel='noopener';a.textContent='Googleマップで道案内';
+  a.href=`https://www.google.com/maps/dir/?api=1&destination=${v.lat},${v.lng}`;
+  bs.append(a,pinBtn('印を消す',()=>{showPin(null);try{LS.removeItem('ui:pin')}catch(e){}},'ghost2'));el.append(h,c,bs);
+  pinMk=L.marker([v.lat,v.lng],{icon:L.divIcon({className:'pinmk',html:'<span></span>',iconSize:[28,36],iconAnchor:[14,34],popupAnchor:[0,-30]}),zIndexOffset:1000,title:v.t||'送られてきた場所'})
+    .bindPopup(el,{maxWidth:260}).addTo(map);if(open)pinMk.openPopup()}
+{let v=sharedPin;if(v){try{LS.setItem('ui:pin',JSON.stringify(v))}catch(e){}}else{try{v=JSON.parse(LS.getItem('ui:pin')||'null')}catch(e){}}
+  if(v&&isFinite(v.lat)&&isFinite(v.lng))showPin(v,!!sharedPin);if(sharedPin)toast(`送られてきた場所を開きました${sharedPin.t?'：'+sharedPin.t:''}`)}
 
 // ---- 踏査ルート（歩いた道筋をGPSで記録。端末の中だけに保存） ----
 idb.del=async function(k){const d=await this.open();return new Promise((ok,ng)=>{const tx=d.transaction('kv','readwrite');tx.objectStore('kv').delete(k);tx.oncomplete=()=>ok();tx.onerror=()=>ng(tx.error)})};
