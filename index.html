@@ -363,6 +363,18 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
 .mkpop .a button,.mkpop .a a{font:inherit;font-size:12px;background:transparent;border:0;padding:0;color:#2f6b45;cursor:pointer;text-decoration:underline}
 .mkpop .a button.del{color:#dc2626}
 /* パソコンなど横に広い画面：地番カードを右側の縦長パネルにし、地図を広く見せる */
+/* スマホ：上の操作部分を詰めて、地図を広く（「色分け」の文字を省き、色分けと表示の切り替えを1行に） */
+@media (max-width:899px){
+  header{padding-block:calc(env(safe-area-inset-top,0px) + 5px) 5px}
+  #search{padding-top:6px;padding-bottom:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  header{padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  #search input{padding:7px 10px}#search button{padding:7px 12px}
+  #tint{gap:5px;padding-bottom:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  #tint>span:first-child{display:none}
+  #tint .seg button{padding:6px 7px}
+  #tint .seg{margin-right:auto}
+  #tint .lbtn{margin-left:0;padding:6px 7px}
+}
 @media (min-width:900px){
   body{font-size:15px}
   #search{padding-right:14px}
@@ -451,7 +463,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08b</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08c</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -471,7 +483,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
   <button id="kk" class="lbtn kkbtn" type="button" aria-pressed="false">国有林</button>
   <button id="kp" class="lbtn kpbtn" type="button" aria-pressed="false">計画図</button>
   <button id="chb" class="lbtn" type="button" aria-pressed="true">地番</button>
-  <button id="lbl" class="lbtn" type="button" aria-pressed="true">メモ表示</button>
+  <button id="lbl" class="lbtn" type="button" aria-pressed="true" aria-label="メモ表示">メモ</button>
   <span class="fwrap"><span id="fload" class="fbtn">森林簿CSVを読み込む</span><input id="ffile" class="fover" type="file" accept=".csv,text/csv,text/comma-separated-values,application/csv,application/vnd.ms-excel,text/plain" multiple aria-label="森林簿CSVを選ぶ"></span>
   <span id="fmiss" class="fmiss" hidden></span>
 </div>
