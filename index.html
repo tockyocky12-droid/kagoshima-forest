@@ -415,11 +415,6 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <div class="dl-row"><span class="dl-st" id="dl-store"></span></div>
       <div class="dl-row" id="dl-kp"><button id="kp-manage" class="pbtn" type="button">森林計画図（zip・PDF）を追加・管理</button><span class="dl-st" id="dl-kp-st"></span></div>
     </div>
-    <div class="rp-step" id="pin-step">
-      <h3>場所を送る（現場での共有）</h3>
-      <p>場所をリンクにして、LINEやメールで送ります。受け取った人がリンクを押すと、森林ナビがその場所に<b>赤い印</b>付きで開きます。送るのは位置（緯度・経度）と地番の名前だけです。<br>地番の画面の「送る」、または地図を<b>長押し</b>しても送れます。</p>
-      <div class="rp-btns"><button id="pin-c" class="pbtn" type="button">画面の真ん中を送る</button><button id="pin-me" class="pbtn ghost2" type="button">現在地を送る</button></div>
-    </div>
     <div class="rp-step" id="svy-step">
       <h3>測量データを重ねる</h3>
       <p>コンパス測量・GNSS測量のデータ（緯度・経度の列があるCSV、GPX、KML）を地図に重ねます。外周を押すと、面積・周囲長と、重なる地番が分かります。<b>データはこの端末の中だけに保存し、外には送りません。</b></p>
@@ -456,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07a</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07b</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -1726,8 +1721,6 @@ document.getElementById('s-send').onclick=()=>{if(!selected)return;const ll=insi
   const t=[document.getElementById('s-oaza').textContent,document.getElementById('s-chiban').textContent].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
   sendPlace(ll.lat,ll.lng,18,t)};
 const meSend=()=>{if(!me){toast('先に右下の現在地ボタンで現在地を出してください');return}const ll=me.getLatLng();sendPlace(ll.lat,ll.lng,17,'現在地（'+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'})+'）')};
-document.getElementById('pin-c').onclick=()=>{const c=map.getCenter();document.getElementById('recp').hidden=true;sendPlace(c.lat,c.lng,map.getZoom(),'')};
-document.getElementById('pin-me').onclick=()=>{document.getElementById('recp').hidden=true;meSend()};
 const ddeg=ll=>`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
 function pinBtn(txt,fn,cls){const b=document.createElement('button');b.type='button';b.className='pbtn'+(cls?' '+cls:'');b.textContent=txt;b.onclick=fn;return b}
 // 長押し（パソコンは右クリック）で、その場所を送る
