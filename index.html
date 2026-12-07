@@ -374,6 +374,23 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
   #tint .seg button{padding:6px 7px}
   #tint .seg{margin-right:auto}
   #tint .lbtn{margin-left:0;padding:6px 7px}
+  /* 地番カード：文字と余白を詰め、地図を広く残す */
+  #sheet{max-height:52%;padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  #sheet h2,#sheet .h2{font-size:19px}
+  #sheet .oaza{font-size:12px;margin-top:0}
+  #sheet .s3d{font-size:12px;padding:2px 9px}
+  #sheet .close{font-size:22px}
+  .areas{gap:8px;margin-top:8px}
+  .ab{padding:5px 9px;border-radius:8px}
+  .ab label,.albl{font-size:11px}
+  .ain input,.aval{font-size:16px;padding:1px 0}
+  .anote{font-size:10.5px;margin-top:1px}
+  .anote.def{display:none}
+  .tabs{margin-top:8px}
+  .tabs button{padding:6px 2px}
+  .fr{padding-top:8px;margin-top:8px}
+  .fr h3{font-size:14px}
+  #sheet dl{gap:2px 12px;font-size:13px;margin:6px 0}
 }
 @media (min-width:900px){
   body{font-size:15px}
@@ -463,7 +480,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08c</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08d</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -829,10 +846,10 @@ const fmtArea=a=>a>=10000?`${(a/10000).toFixed(2)}<small> ha</small>`:`${Math.ro
 function updateRatio(){
   const note=document.getElementById('s-ratio'),cn=document.getElementById('chiseki-note');
   const c=parseFloat(String(document.getElementById('chiseki').value).normalize('NFKC').replace(/,/g,''));
-  note.className='anote';note.textContent='地図の形から計算';
-  if(!(c>0)){cn.textContent='登記簿で確認した値を入力';return}
+  note.className='anote def';note.textContent='地図の形から計算';cn.className='anote';
+  if(!(c>0)){cn.textContent='登記簿で確認した値を入力';cn.className='anote def';return} // def＝決まり文句（スマホでは隠す）
   cn.textContent=`＝ ${(c/10000).toFixed(4)} ha`;
-  if(curArea>0){const r=curArea/c*100;note.textContent=`地積の ${Math.round(r)}%`;if(r<80||r>120)note.className='anote warn'}
+  if(curArea>0){const r=curArea/c*100;note.textContent=`地積の ${Math.round(r)}%`;note.className=r<80||r>120?'anote warn':'anote'}
 }
 
 // ---- 地番の属性（データの列名の違いを吸収） ----
