@@ -451,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07b</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07c</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -666,10 +666,10 @@ const LS={_k:null,
 // 送られてきた場所（#p=緯度,経度,拡大率&t=名前）。開いたらその場所から始める
 const sharedPin=(()=>{try{const h=new URLSearchParams(location.hash.slice(1)),p=(h.get('p')||'').split(',').map(Number);
   if(p.length<2||!p.slice(0,2).every(isFinite)||Math.abs(p[0])>90||Math.abs(p[1])>180)return null;
-  return {lat:p[0],lng:p[1],z:Math.min(19,Math.max(10,p[2]||17)),t:(h.get('t')||'').slice(0,80)}}catch(e){return null}})();
+  return {lat:p[0],lng:p[1],z:Math.min(20,Math.max(10,p[2]||17)),t:(h.get('t')||'').slice(0,80)}}catch(e){return null}})();
 if(sharedPin)history.replaceState(null,'',location.pathname+location.search);
 const savedView=sharedPin||(()=>{try{const v=JSON.parse(LS.getItem('ui:view')||'null');return v&&isFinite(v.lat)&&isFinite(v.lng)&&isFinite(v.z)?v:null}catch(e){return null}})();
-const map=L.map('map',{zoomControl:true,preferCanvas:true}).setView(savedView?[savedView.lat,savedView.lng]:CFG.center,savedView?savedView.z:13);
+const map=L.map('map',{zoomControl:true,preferCanvas:true,maxZoom:20}).setView(savedView?[savedView.lat,savedView.lng]:CFG.center,savedView?savedView.z:13);
 let svT;map.on('moveend',()=>{clearTimeout(svT);svT=setTimeout(()=>{try{const c=map.getCenter();LS.setItem('ui:view',JSON.stringify({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),z:map.getZoom()}))}catch(e){}},500)});
 {const a=map.attributionControl.getContainer();a.classList.add('fold');a.title='押すと出典をすべて表示';a.addEventListener('click',e=>{if(e.target.tagName!=='A')a.classList.toggle('fold')})}
 const gsiAttr='<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank">地理院タイル</a>';
@@ -695,8 +695,8 @@ const FallbackTileLayer=L.TileLayer.extend({
     load();return wrap;
   }
 });
-const std=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
-const photo=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{maxZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
+const std=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
+const photo=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{maxZoom:20,maxNativeZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
 std.addTo(map);
 let basePhoto=false; // いま選んでいる背景（計画図の表示中は背景を外すので、地図の状態とは別に覚える）
 function setBase(p){
@@ -2169,7 +2169,7 @@ const KP_ATTR='森林計画図：鹿児島県（この成果品は、鹿児島�
 function kpRefresh(){if(kpLayer)kpLayer.redraw()}
 function kpApply(){
   document.getElementById('kp').setAttribute('aria-pressed',kpOn&&kpSheets.length>0);
-  if(kpOn&&kpSheets.length){if(!kpLayer)kpLayer=new KPLayer({pane:'kp',minZoom:14,maxZoom:18,opacity:.9,updateWhenZooming:false,keepBuffer:1});
+  if(kpOn&&kpSheets.length){if(!kpLayer)kpLayer=new KPLayer({pane:'kp',minZoom:14,maxZoom:20,maxNativeZoom:18,opacity:.9,updateWhenZooming:false,keepBuffer:1});
     if(!map.hasLayer(kpLayer)){kpLayer.addTo(map);map.attributionControl.addAttribution(KP_ATTR)}}
   else if(kpLayer&&map.hasLayer(kpLayer)){kpLayer.remove();map.attributionControl.removeAttribution(KP_ATTR)}
   kpBase();
