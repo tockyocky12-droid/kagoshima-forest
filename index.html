@@ -451,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07e</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07f</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -996,7 +996,8 @@ function otherMuni(p){if(!MULTI)return false;const v=document.getElementById('mu
   return p.__kk?(p.mn&&p.mn!==(MUNI[v]||{}).name):(p.__m&&p.__m!==v)}
 // 縮小して地番の線が混み合うときは、線を細く・薄くして写真が見えるようにする（拡大率14以下・15・16・17以上の4段階）
 const lzOf=z=>z<=14?0:z===15?1:z===16?2:3;
-const LW=[.5,.7,.9,1.1],LO_P=[.4,.55,.75,.95],LO_M=[.5,.65,.85,1];
+// 写真のときは、広く見ている間（拡大率15以下）は線をうすくして写真を見やすくする
+const LW=[.5,.7,.9,1.1],LO_P=[.15,.3,.7,.95],LO_M=[.5,.65,.85,1];
 const lz=()=>lzOf(map.getZoom());
 const DIM=()=>({color:isPhoto()?'#e5e7eb':'#9ca3af',weight:lz()<2?.5:.7,opacity:isPhoto()?LO_P[lz()]*.8:.8,dashArray:null,fillOpacity:0});
 function styleFor(f){
@@ -1010,7 +1011,7 @@ function styleFor(f){
     if(b||ml)return {color:'#dc2626',weight:2.5,dashArray:'6 4',fillOpacity:tc?.6:.22,fillColor:tc||'#dc2626'}}
   const k=lz(),op=(isPhoto()?LO_P:LO_M)[k];
   if(tc)return {color:isPhoto()?'#fde68a':'#3d2b1f',weight:.6,opacity:op,fillOpacity:.6,fillColor:tc};
-  return {color:isPhoto()?'#fde68a':'#c2410c',weight:LW[k],opacity:op,fillOpacity:.04,fillColor:'#c2410c'};
+  return {color:isPhoto()?'#fde68a':'#c2410c',weight:LW[k],opacity:op,fillOpacity:isPhoto()?.01:.04,fillColor:'#c2410c'};
 }
 function setTint(t){
   tint=t;['none','species','age','rireki','own'].forEach(k=>document.getElementById('t-'+k).setAttribute('aria-pressed',k===t));
