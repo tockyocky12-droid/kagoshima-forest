@@ -451,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07f</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07g</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -997,7 +997,7 @@ function otherMuni(p){if(!MULTI)return false;const v=document.getElementById('mu
 // 縮小して地番の線が混み合うときは、線を細く・薄くして写真が見えるようにする（拡大率14以下・15・16・17以上の4段階）
 const lzOf=z=>z<=14?0:z===15?1:z===16?2:3;
 // 写真のときは、広く見ている間（拡大率15以下）は線をうすくして写真を見やすくする
-const LW=[.5,.7,.9,1.1],LO_P=[.15,.3,.7,.95],LO_M=[.5,.65,.85,1];
+const LW=[.5,.7,.9,1.1],LO_P=[.08,.18,.55,.95],LO_M=[.5,.65,.85,1];
 const lz=()=>lzOf(map.getZoom());
 const DIM=()=>({color:isPhoto()?'#e5e7eb':'#9ca3af',weight:lz()<2?.5:.7,opacity:isPhoto()?LO_P[lz()]*.8:.8,dashArray:null,fillOpacity:0});
 function styleFor(f){
