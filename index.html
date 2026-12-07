@@ -451,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07g</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08a</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -2361,7 +2361,7 @@ document.getElementById('dl-match').onclick=async()=>{
 function drawDates(){
   const box=document.getElementById('ddates-body');box.replaceChildren();
   const fd=forestMeta.at?new Date(forestMeta.at):null;
-  const rows=[['地番','法務省 登記所備付地図データ（G空間情報センター、AIGIDがGeoJSONに変換）','このアプリへの取り込み：2026年10月。登記の変更（分筆・合筆など）は、次に取り込み直すまで反映されません。'],
+  const rows=[['地番','法務省 登記所備付地図データ（G空間情報センター、AIGIDがGeoJSONに変換）','2026年2月時点の地図（法務省の2026年版。2026年4月公開、G空間情報センターの変換データは2026年8月公開）。このアプリへの取り込み：2026年10月。法務省は毎年4月ごろに、その年の2月時点の地図を公開します。登記の変更（分筆・合筆など）は、次に取り込み直すまで反映されません。'],
     ['森林簿','鹿児島県 森林資源情報データ（オープンデータ）',fd?`この端末で読み込んだ日：${fd.getFullYear()}年${fd.getMonth()+1}月${fd.getDate()}日。林齢はデータ作成時点のものです。県が更新したら読み込み直してください。`:'まだ読み込んでいません'],
     ['国有林','国土数値情報（国有林野データ）令和6年度（国土交通省）','令和6年度時点の林小班です。最新の状況は森林管理署にご確認ください。'],
     ['地図・航空写真・標高（3D）','地理院タイル（国土地理院）','国土地理院が更新した最新のものを表示します。'],
