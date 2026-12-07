@@ -451,7 +451,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08a</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08b</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -2387,7 +2387,7 @@ document.getElementById('recp').addEventListener('click',e=>{if(e.target.id==='r
         if(/\.csv$/i.test(f.name)){const head=(await f.slice(0,400).text()).split(/\r?\n/)[0].toUpperCase();(/(^|,)"?(LAT|LATITUDE|緯度)"?(,|$)/.test(head)?svy:csv).push(f)}} // 緯度の列があれば測量データ
       const rec=fs.filter(f=>/\.(json|txt)$/i.test(f.name));
       if(svy.length)give('svy-file',svy);if(csv.length)give('dl-csv',csv);if(!svy.length&&!csv.length){if(rec.length)give('rec-file',[rec[0]]);else rpMsg('このファイルは取り込めません（記録ファイル .txt / .json、森林簿 .csv、測量データ .csv / .gpx / .kml が使えます）')}})()})}
-if(MULTI&&CFG.importFrom)document.getElementById('rec-file').closest('.rp-step').querySelector('p').append(`町ごとの版（${Object.values(CFG.importFrom).map(c=>(MUNI[c]||{}).name).filter(Boolean).join('・')}）${(CFG.importMulti||[]).length?'や、かごしま森林ナビ 大隅':''}の記録ファイルも、そのまま取り込めます。`);
+if(MULTI&&CFG.importFrom)document.getElementById('rec-file').closest('.rp-step').querySelector('p').append(`町ごとの版（${Object.values(CFG.importFrom).map(c=>(MUNI[c]||{}).name).filter(Boolean).join('・')}）${(CFG.importMulti||[]).map(a=>({'kagoshima-forest':'かごしま森林ナビ 大隅','kinkominami-forest':'錦江・南大隅 森林ナビ'})[a]).filter(Boolean).map(n=>'や、'+n).join('')}の記録ファイルも、そのまま取り込めます。`);
 const canShareFiles=(()=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.txt',{type:'text/plain'})]}))}catch(e){return false}})();
 document.getElementById('rec-share').hidden=!canShareFiles;
 document.getElementById('rec-share').onclick=async()=>{rpMsg('ファイルを作っています…');const r=await recFile();if(!r.count){rpMsg('送る記録がまだありません');return}
