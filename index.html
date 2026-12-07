@@ -434,6 +434,11 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <div class="rp-btns"><span class="fwrap pwrap"><span class="pbtn">ファイルを選んで取り込む</span><input id="rec-file" class="fover" type="file" accept=".json,.txt,application/json,text/plain" aria-label="記録ファイルを選ぶ"></span></div>
     </div>
     <div class="rp-step">
+      <h3>地図の画質</h3>
+      <p>高画質にすると、拡大率17以下の地図・航空写真が、1段階細かい画像でくっきり見えます。そのかわり<b>通信量が約4倍</b>になるので、Wi-Fiのときや必要なときだけ使ってください。拡大率18以上の見え方は変わりません。</p>
+      <div class="opt2"><label><input type="checkbox" id="hq"> 高画質で表示する（通信量が約4倍）</label></div>
+    </div>
+    <div class="rp-step">
       <h3>地図を端末に保存（通信量を減らす）</h3>
       <p>Wi-Fiにつながっているときに、いま画面に映っている範囲の地図を、少し拡大した分まで端末に保存します。現場では保存した地図を使うので、通信をほとんど使いません。</p>
       <div class="opt2"><label><input type="checkbox" id="sv-photo"> 航空写真も保存する（通信量が約3倍）</label></div>
@@ -451,7 +456,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07c</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07d</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -684,19 +689,24 @@ const FallbackTileLayer=L.TileLayer.extend({
     const url=(z,x,y)=>this._url.replace('{z}',z).replace('{x}',x).replace('{y}',y);
     let dz=0;
     const load=()=>{
-      if(!dz){img.src=url(coords.z,coords.x,coords.y);return}
+      const Z=this._getZoomForUrl(); // 高画質のときは1段階細かい画像（zoomOffset）
+      if(!dz){img.src=url(Z,coords.x,coords.y);return}
       const n=1<<dz,px=coords.x>>dz,py=coords.y>>dz,sz=this.getTileSize();
       img.style.width=sz.x*n+'px';img.style.height=sz.y*n+'px';
       img.style.left=-(coords.x-px*n)*sz.x+'px';img.style.top=-(coords.y-py*n)*sz.y+'px';
-      img.src=url(coords.z-dz,px,py);
+      img.src=url(Z-dz,px,py);
     };
     img.onload=()=>done(null,wrap);
-    img.onerror=()=>{if(dz<4&&coords.z-dz>12){dz++;load()}else done(new Error('tile'),wrap)};
+    img.onerror=()=>{if(dz<4&&this._getZoomForUrl()-dz>12){dz++;load()}else done(new Error('tile'),wrap)};
     load();return wrap;
   }
 });
 const std=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
 const photo=new FallbackTileLayer('https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg',{maxZoom:20,maxNativeZoom:18,attribution:gsiAttr,updateWhenZooming:false,keepBuffer:1});
+// 高画質：1段階細かい画像を半分の大きさで並べる（画面の細かいスマホでくっきり見える。通信量は約4倍）。拡大率18以上は今までと同じ
+function setHQ(on){[std,photo].forEach(l=>{const o=l.options;o.tileSize=on?128:256;o.zoomOffset=on?1:0;o.maxNativeZoom=on?17:18;
+  if(map.hasLayer(l)){l.remove();l.addTo(map)}})}
+try{if(LS.getItem('ui:hq')==='1')setHQ(true)}catch(e){}
 std.addTo(map);
 let basePhoto=false; // いま選んでいる背景（計画図の表示中は背景を外すので、地図の状態とは別に覚える）
 function setBase(p){
@@ -2256,6 +2266,8 @@ async function svEstimate(){
   document.getElementById('sv-go').disabled=list.length>SV_MAX;
 }
 document.getElementById('sv-photo').addEventListener('change',svEstimate);
+{const h=document.getElementById('hq');try{h.checked=LS.getItem('ui:hq')==='1'}catch(e){}
+  h.addEventListener('change',()=>{try{LS.setItem('ui:hq',h.checked?'1':'0')}catch(e){}setHQ(h.checked);toast(h.checked?'高画質にしました（通信量が約4倍になります）':'通常の画質に戻しました')})}
 let svStop=false,svBusy=false;
 function svProg(id,t,frac){const b=document.getElementById(id);if(!b)return;b.hidden=!t;b.querySelector('span').textContent=t||'';const bar=b.querySelector('.bar');bar.hidden=frac==null;if(frac!=null)bar.firstChild.style.width=Math.round(frac*100)+'%'}
 async function saveTiles(list,pid){ // 地図の画像を端末に保存（保存済みは飛ばす、途中で中止できる）
