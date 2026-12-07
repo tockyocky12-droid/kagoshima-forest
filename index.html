@@ -109,6 +109,10 @@ textarea{width:100%;min-height:72px;max-height:28vh;font:inherit;padding:8px;bor
 #legend .lga small{color:var(--muted);font-size:10px}
 #legend .lgr.off .lga{color:var(--muted)}
 #legend .lgtot{display:block;font-size:10.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:4px;margin-top:2px;line-height:1.4;max-width:15.5em}
+#legend .lgf{display:flex;align-items:center;gap:6px;font:inherit;font-weight:700;font-size:11px;color:var(--muted);background:transparent;border:0;padding:2px 0;cursor:pointer;text-align:left}
+#legend .lgar{font-size:12px;color:var(--accent)}
+#legend.fold{padding:5px 10px}#legend.fold .lgf{font-size:12px;color:var(--fg)}
+#legend .lgsw{display:inline-flex;gap:2px}#legend .lgsw i{width:9px;height:9px;border-radius:2px}
 #legend i{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.25);flex:none}
 .fr{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
 .fr h3{font-size:15px;margin:0;font-family:var(--f-data);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -452,7 +456,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-03b</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-07a</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -1057,7 +1061,15 @@ function drawLegend(){
   const lg=document.getElementById('legend');lg.replaceChildren();const items=legendItems();lg.hidden=!items.length;if(!items.length)return;
   const hid=hideT[tint]||[];
   const {m:areas,unit}=legendAreas();const tot=[...areas.values()].reduce((a,b)=>a+b,0);
-  const hd=document.createElement('div');hd.className='lgh';hd.append((tint==='rireki'?'最新の施業':tint==='age'?'林齢':tint==='own'?'所有形態':'樹種')+`（${unit==='ha'?'面積ha':'地番数'}）`);
+  // 凡例は見出しを押すとたたむ（地図を広く見るため。たたんだかどうかは端末に覚えておく）
+  const fold=LS.getItem('ui:lgfold')==='1';lg.classList.toggle('fold',fold);
+  const hd=document.createElement('div');hd.className='lgh';
+  const ft=document.createElement('button');ft.type='button';ft.className='lgf';ft.setAttribute('aria-expanded',!fold);ft.title=fold?'凡例を広げる':'凡例をたたむ';
+  ft.append((tint==='rireki'?'最新の施業':tint==='age'?'林齢':tint==='own'?'所有形態':'樹種')+(fold?'':`（${unit==='ha'?'面積ha':'地番数'}）`));
+  if(fold){const sw=document.createElement('span');sw.className='lgsw';items.filter(x=>!hid.includes(x[1])).forEach(([,c])=>{const i=document.createElement('i');i.style.background=c;sw.append(i)});ft.append(sw)}
+  const ar=document.createElement('span');ar.className='lgar';ar.textContent=fold?'▸':'▾';ft.append(ar);
+  ft.onclick=()=>{try{LS.setItem('ui:lgfold',fold?'0':'1')}catch(e){}drawLegend()};hd.append(ft);
+  if(fold){lg.append(hd);return}
   // 一部を外しているときは「すべて表示」、全部出ているときは「すべて外す」（ひとつだけ見たいときは、すべて外してから選ぶ）
   {const a=document.createElement('button');a.type='button';a.className='lgall';
    if(hid.length){a.textContent='すべて表示';a.onclick=()=>setHide([])}else{a.textContent='すべて外す';a.onclick=()=>setHide(items.map(x=>x[1]))}hd.append(a)}
