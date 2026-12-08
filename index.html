@@ -375,9 +375,20 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
   #tint .seg{margin-right:auto}
   #tint .lbtn{margin-left:0;padding:6px 7px}
   /* 地番カード：文字と余白を詰め、地図を広く残す */
-  #sheet{max-height:52%;padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  #sheet{max-height:42%;padding-top:10px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
   #sheet h2,#sheet .h2{font-size:19px}
   #sheet .oaza{font-size:12px;margin-top:0}
+  /* 地番と大字を1行に（長いときは折り返す） */
+  .shead{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+  .shead .oaza{display:inline}
+  /* 地積・図上面積：見出しと値を横並びに */
+  .ab{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:6px}
+  .ab .ain{flex:1;min-width:64px}
+  .ab .anote{flex-basis:100%}
+  .ab label,.albl{font-size:10.5px;white-space:nowrap}
+  .ab .aval,.ab .ain input{font-size:15px}
+  .ab{padding:4px 8px}
+  .sm-hide{display:none}
   #sheet .s3d{font-size:12px;padding:2px 9px}
   #sheet .close{font-size:22px}
   .areas{gap:8px;margin-top:8px}
@@ -480,7 +491,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08e</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08f</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -594,7 +605,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
       <div class="anote" id="chiseki-note">登記簿で確認した値を入力</div>
     </div>
     <div class="ab">
-      <div class="albl">図上面積（参考）</div>
+      <div class="albl">図上面積<span class="sm-hide">（参考）</span></div>
       <div class="aval" id="s-area"></div>
       <div class="anote" id="s-ratio">地図の形から計算</div>
     </div>
