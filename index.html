@@ -480,7 +480,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08d</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08e</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -696,7 +696,7 @@ const LS={_k:null,
 const sharedPin=(()=>{try{const h=new URLSearchParams(location.hash.slice(1)),p=(h.get('p')||'').split(',').map(Number);
   if(p.length<2||!p.slice(0,2).every(isFinite)||Math.abs(p[0])>90||Math.abs(p[1])>180)return null;
   return {lat:p[0],lng:p[1],z:Math.min(20,Math.max(10,p[2]||17)),t:(h.get('t')||'').slice(0,80)}}catch(e){return null}})();
-if(sharedPin)history.replaceState(null,'',location.pathname+location.search);
+if(sharedPin||/openExternalBrowser/.test(location.search))history.replaceState(null,'',location.pathname);
 const savedView=sharedPin||(()=>{try{const v=JSON.parse(LS.getItem('ui:view')||'null');return v&&isFinite(v.lat)&&isFinite(v.lng)&&isFinite(v.z)?v:null}catch(e){return null}})();
 const map=L.map('map',{zoomControl:true,preferCanvas:true,maxZoom:20}).setView(savedView?[savedView.lat,savedView.lng]:CFG.center,savedView?savedView.z:13);
 let svT;map.on('moveend',()=>{clearTimeout(svT);svT=setTimeout(()=>{try{const c=map.getCenter();LS.setItem('ui:view',JSON.stringify({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),z:map.getZoom()}))}catch(e){}},500)});
@@ -1735,7 +1735,8 @@ btn.onclick=()=>{
 };
 
 // ---- 場所を送る（リンクにして共有。サーバーは使わない） ----
-const pinURL=(lat,lng,z,t)=>location.origin+location.pathname+'#p='+lat.toFixed(6)+','+lng.toFixed(6)+','+z+(t?'&t='+encodeURIComponent(t):'');
+// ?openExternalBrowser=1：LINEで押したとき、LINEの中のブラウザではなくいつものブラウザ（森林簿の入っている方）で開く
+const pinURL=(lat,lng,z,t)=>location.origin+location.pathname+'?openExternalBrowser=1#p='+lat.toFixed(6)+','+lng.toFixed(6)+','+z+(t?'&t='+encodeURIComponent(t):'');
 async function sendPlace(lat,lng,z,t){
   const url=pinURL(lat,lng,z,t),text=`${CFG.title||'森林ナビ'}：${t||'この場所'}`;
   if(navigator.share){try{await navigator.share({title:CFG.title||'森林ナビ',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
