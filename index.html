@@ -491,7 +491,7 @@ body.trk-on .leaflet-top.leaflet-left{top:98px}
     <details class="rp-step dnotes" id="ddates"><summary>データの時点と出典</summary><div id="ddates-body"></div></details>
     <details class="rp-step dnotes" id="dnotes" hidden><summary>地番データについてのお知らせ</summary><div id="dnotes-body"></div></details>
     <p class="rp-note disc" hidden></p>
-    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-08f</span></p>
+    <p class="rp-note">森林簿のCSVはここには含まれません。各端末で読み込んでください。<span class="rp-ver">版 2026-12-22a</span></p>
   </div>
 </div>
 <form id="search" autocomplete="off">
@@ -2137,7 +2137,7 @@ function kpGeoref(items,vp){
 }
 const kpLL=(A,x,y)=>[A[3]*x+A[4]*y+A[5],A[0]*x+A[1]*y+A[2]]; // [緯度,経度]
 async function kpOne(name,data,onStep){
-  const pdf=await pdfjsLib.getDocument({data}).promise;
+  const pdf=await pdfjsLib.getDocument({data,isEvalSupported:false}).promise; // PDFの中の文字データをプログラムとして動かさない（CVE-2024-4367 の対策。消さないこと）
   try{
     const page=await pdf.getPage(1),vp1=page.getViewport({scale:1});
     const g=kpGeoref((await page.getTextContent()).items,vp1);
